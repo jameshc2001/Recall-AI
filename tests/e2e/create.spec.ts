@@ -84,13 +84,33 @@ test.describe("Create page", () => {
 
     const effort = page.getByRole("radiogroup", { name: "Effort" });
     await expect(effort.getByRole("radio", { name: "Low" })).toHaveAttribute("aria-checked", "true");
-    await effort.getByRole("radio", { name: "High" }).click();
-    await expect(effort.getByRole("radio", { name: "High" })).toHaveAttribute("aria-checked", "true");
+    await expect(effort.getByRole("radio")).toHaveText(["Low", "Medium", "High", "Extra high", "Max"]);
+    await effort.getByRole("radio", { name: "High", exact: true }).click();
+    await expect(effort.getByRole("radio", { name: "High", exact: true })).toHaveAttribute("aria-checked", "true");
     await expect(effort.getByRole("radio", { name: "Low" })).toHaveAttribute("aria-checked", "false");
 
     await page.getByRole("button", { name: /generate deck/i }).click();
     await expect(page.getByText(/cards ready/i)).toBeVisible();
     expect(body).toMatchObject({ description: "JavaScript basics", count: 10, effort: "high" });
+  });
+
+  test("shows the API's error message when generation fails", async ({ page }) => {
+    await stubRecommend(page, 10);
+    const message = "The deck was too long to finish. Try fewer cards or a lower effort.";
+    await page.route("/api/chat", async (route) => {
+      await route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ error: message }),
+      });
+    });
+    await page.goto("/create");
+    await page.getByRole("textbox").fill("JavaScript basics");
+    await page.getByRole("button", { name: /continue/i }).click();
+    await page.getByRole("button", { name: /generate deck/i }).click();
+    await expect(page.getByText(message)).toBeVisible();
+    // Back on the count step so the user can lower the count or effort and retry
+    await expect(page.getByRole("button", { name: /generate deck/i })).toBeVisible();
   });
 
   test("shows deck-ready UI when deck is generated", async ({ page }) => {

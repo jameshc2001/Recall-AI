@@ -4,11 +4,10 @@ import type Anthropic from "@anthropic-ai/sdk";
 export const CLAUDE_MODEL = "claude-sonnet-5-5";
 
 /**
- * Effort levels the user can pick for deck generation. `xhigh`/`max` are left out:
- * their thinking would eat into the 16K `max_tokens` cap (which the 0.39 SDK won't
- * let a non-streaming call raise much) and truncate large decks.
+ * Effort levels the user can pick for deck generation, lowest to highest.
+ * The higher levels think a lot, so `/api/chat` streams with a large `max_tokens`.
  */
-export const EFFORT_LEVELS = ["low", "medium", "high"] as const;
+export const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type Effort = (typeof EFFORT_LEVELS)[number];
 export const DEFAULT_EFFORT: Effort = "low";
 

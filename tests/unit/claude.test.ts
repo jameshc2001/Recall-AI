@@ -23,8 +23,8 @@ describe("lib/claude", () => {
     expect(LOW_EFFORT).toEqual({ output_config: { effort: "low" } });
   });
 
-  it("offers low, medium and high effort, defaulting to low", () => {
-    expect(EFFORT_LEVELS).toEqual(["low", "medium", "high"]);
+  it("offers all five effort levels, defaulting to low", () => {
+    expect(EFFORT_LEVELS).toEqual(["low", "medium", "high", "xhigh", "max"]);
     expect(DEFAULT_EFFORT).toBe("low");
   });
 
@@ -34,7 +34,7 @@ describe("lib/claude", () => {
 
   it("isEffort accepts only the offered levels", () => {
     for (const level of EFFORT_LEVELS) expect(isEffort(level)).toBe(true);
-    for (const bad of ["max", "xhigh", "LOW", "", 1, null, undefined]) expect(isEffort(bad)).toBe(false);
+    for (const bad of ["extreme", "LOW", "", 1, null, undefined]) expect(isEffort(bad)).toBe(false);
   });
 
   it("returns the text of a plain text response", () => {

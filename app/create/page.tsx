@@ -16,7 +16,9 @@ const BASE_COUNT_OPTIONS = [5, 10, 15, 20, 30, 50];
 const EFFORT_LABELS: Record<Effort, { label: string; hint: string }> = {
   low: { label: "Low", hint: "Fastest — good for simple topics" },
   medium: { label: "Medium", hint: "Balanced speed and quality" },
-  high: { label: "High", hint: "Slowest — more careful, for tricky or technical topics" },
+  high: { label: "High", hint: "More careful — good for tricky or technical topics" },
+  xhigh: { label: "Extra high", hint: "Slow — thorough reasoning for advanced material" },
+  max: { label: "Max", hint: "Slowest — maximum reasoning; large decks can take several minutes" },
 };
 
 export default function CreatePage() {
@@ -74,7 +76,13 @@ export default function CreatePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description: description.trim(), count: selectedCount, effort }),
       });
-      const data: { role: "assistant"; content: string } = await res.json();
+      const data: { role?: "assistant"; content?: string; error?: string } = await res.json();
+      if (!res.ok || typeof data.content !== "string") {
+        // Surface the route's message (e.g. a deck that hit max_tokens) when it gave one
+        setError(data.error ?? "Something went wrong. Please try again.");
+        setStep("count");
+        return;
+      }
       const deck = parseDeckFromMessage(data.content);
       if (deck) {
         setReadyDeck(deck);

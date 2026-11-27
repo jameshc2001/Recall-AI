@@ -12,6 +12,12 @@ import {
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+/** Output cap, including thinking tokens. */
+const MAX_TOKENS = 64000;
+
+/** Vercel function timeout in seconds (the Hobby-plan maximum) — big decks at high effort take minutes. */
+export const maxDuration = 300;
+
 function sanitize(s: string): string {
   return s.replace(/<\/[^>]*>/g, "");
 }
@@ -77,15 +83,26 @@ export async function POST(req: NextRequest) {
   const chosenEffort: Effort = isEffort(effort) ? effort : DEFAULT_EFFORT;
 
   try {
-    const response = await client.messages.create({
+    // Streamed server-side (but returned to the client as one JSON body): the SDK
+    // refuses non-streaming calls with max_tokens above ~21K, and big decks at high
+    // effort need the room because thinking tokens count toward max_tokens.
+    const stream = client.messages.stream({
       model: CLAUDE_MODEL,
-      max_tokens: 16000,
+      max_tokens: MAX_TOKENS,
       ...effortConfig(chosenEffort),
       system: SYSTEM_PROMPT,
       messages: [
         { role: "user", content: `<user_description>${sanitize(description)}</user_description>\n\nGenerate exactly ${count} cards.` },
       ],
     });
+    const response = await stream.finalMessage();
+
+    if (response.stop_reason === "max_tokens") {
+      return NextResponse.json(
+        { error: "The deck was too long to finish. Try fewer cards or a lower effort." },
+        { status: 502 },
+      );
+    }
 
     const result = getResponseText(response);
     if (!result.ok) {
