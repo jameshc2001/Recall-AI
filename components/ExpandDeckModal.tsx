@@ -120,8 +120,8 @@ export default function ExpandDeckModal({ deck, onClose, onUpdated }: Props) {
                   key={c.id}
                   className="border border-neutral-200 rounded-lg p-3 text-sm break-words dark:border-neutral-700"
                 >
-                  <p className="font-medium">{c.question}</p>
-                  <p className="text-neutral-500 mt-1 dark:text-neutral-400">{c.answer}</p>
+                  <p className="font-medium whitespace-pre-line">{c.question}</p>
+                  <p className="text-neutral-500 mt-1 whitespace-pre-line dark:text-neutral-400">{c.answer}</p>
                 </li>
               ))}
             </ul>

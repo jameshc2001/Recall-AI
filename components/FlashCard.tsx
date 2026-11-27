@@ -25,7 +25,7 @@ export default function FlashCard({ question, answer, isFlipped, onFlip }: Props
           <div className="flex-1 min-h-0 w-full overflow-y-auto flex flex-col" data-testid="flashcard-question-scroll">
             <div className="my-auto text-center">
               <span className="block text-xs font-medium text-neutral-400 uppercase tracking-wider mb-2 sm:mb-4">Question</span>
-              <p className="text-base sm:text-lg text-neutral-800 font-medium leading-relaxed break-words dark:text-neutral-100">{question}</p>
+              <p className="text-base sm:text-lg text-neutral-800 font-medium leading-relaxed break-words whitespace-pre-line dark:text-neutral-100" data-testid="flashcard-question">{question}</p>
             </div>
           </div>
         </div>
@@ -35,7 +35,7 @@ export default function FlashCard({ question, answer, isFlipped, onFlip }: Props
           <div className="flex-1 min-h-0 w-full overflow-y-auto flex flex-col" data-testid="flashcard-answer-scroll">
             <div className="my-auto text-center">
               <span className="block text-xs font-medium text-neutral-400 uppercase tracking-wider mb-2 sm:mb-4">Answer</span>
-              <p className="text-base sm:text-lg text-white font-medium leading-relaxed break-words" data-testid="flashcard-answer">{answer}</p>
+              <p className="text-base sm:text-lg text-white font-medium leading-relaxed break-words whitespace-pre-line" data-testid="flashcard-answer">{answer}</p>
             </div>
           </div>
         </div>

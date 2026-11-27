@@ -58,7 +58,7 @@ A clean, minimal web app that uses the Claude API to generate flashcard decks on
 - **Mermaid diagrams:** the `code` override in `CardNote` routes `language-mermaid` blocks to `components/MermaidDiagram.tsx`, which does `await import("mermaid")` inside `useEffect` so the ~4.7MB of Mermaid chunks load only when a note actually contains a diagram — keep it a dynamic import, never a top-level one. `securityLevel: "strict"` because note content is AI/user-provided (the SVG is set via `dangerouslySetInnerHTML`). It calls `mermaid.parse(..., { suppressErrors: true })` before `render`, so invalid syntax shows the source plus "Couldn't render diagram" instead of Mermaid's injected error SVG. Re-renders with the `dark`/`default` theme when `isDark` changes.
 - Unit tests can't render real Mermaid (jsdom has no SVG layout) — `CardNote.test.tsx` mocks `mermaid` with `vi.hoisted` + `vi.mock`. Real rendering is covered by E2E tests in `practice.spec.ts`.
 - The `/api/note` prompt offers Mermaid but tells Claude to use it only when a diagram genuinely beats prose/list/table, keep it small, quote labels containing punctuation, and not put LaTeX inside Mermaid.
-- Card questions/answers on `FlashCard` are plain text, not Markdown — math and diagrams there are not rendered.
+- Card questions/answers on `FlashCard` are plain text, not Markdown — math and diagrams there are not rendered. Newlines (`\n`) in either side *are* honoured via `whitespace-pre-line` (also in the `ExpandDeckModal` preview); test ids `flashcard-question` / `flashcard-answer`.
 - The Edit button on a saved note uses `opacity-0 group-hover:opacity-100` — always in the DOM but only visible on hover.
 
 ## Project Structure

@@ -558,6 +558,47 @@ test.describe("AI note generation", () => {
   });
 });
 
+const MULTILINE_DECK: Deck = {
+  id: "multiline-deck",
+  title: "Multi-line cards",
+  topic: "Layout",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  cards: [
+    {
+      id: "ml1",
+      question: "Name the three states of matter:\n(in order of energy)",
+      answer: "Solid\nLiquid\nGas",
+    },
+  ],
+};
+
+test.describe("Practice — multi-line cards", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedDecks(page, [MULTILINE_DECK]);
+    await seedSession(page, MULTILINE_DECK.id, ["ml1"]);
+  });
+
+  // Each "\n" should become a visible line break, so N lines of text are at least N line-heights tall
+  async function lineCount(locator: import("@playwright/test").Locator) {
+    return locator.evaluate((el) => {
+      const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+      return Math.round(el.getBoundingClientRect().height / lineHeight);
+    });
+  }
+
+  test("newlines in the question and answer render as line breaks", async ({ page }) => {
+    await page.goto(`/practice/${MULTILINE_DECK.id}`);
+    const question = page.getByTestId("flashcard-question");
+    await expect(question).toHaveText("Name the three states of matter:\n(in order of energy)", { useInnerText: true });
+    expect(await lineCount(question)).toBe(2);
+
+    await page.getByTestId("flashcard").click();
+    const answer = page.getByTestId("flashcard-answer");
+    await expect(answer).toHaveText("Solid\nLiquid\nGas", { useInnerText: true });
+    expect(await lineCount(answer)).toBe(3);
+  });
+});
+
 const LONG_ANSWER_DECK: Deck = {
   id: "long-answer-deck",
   title: "Long answers",
