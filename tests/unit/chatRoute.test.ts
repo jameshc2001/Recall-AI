@@ -69,12 +69,26 @@ describe("POST /api/chat — Claude request and response", () => {
     mockCreate.mockReset();
   });
 
-  it("calls claude-sonnet-5-5 at low effort", async () => {
+  it("calls claude-sonnet-5-5 at low effort when no effort is given", async () => {
     mockCreate.mockResolvedValue({ content: [{ type: "text", text: "deck" }] });
     await makeRequest({ description: "test topic", count: 10 });
     const callArgs = mockCreate.mock.calls[0][0];
     expect(callArgs.model).toBe("claude-sonnet-5-5");
     expect(callArgs.output_config).toEqual({ effort: "low" });
+  });
+
+  it.each(["low", "medium", "high"])("passes effort %s through to Claude", async (effort) => {
+    mockCreate.mockResolvedValue({ content: [{ type: "text", text: "deck" }] });
+    const res = await makeRequest({ description: "test topic", count: 10, effort });
+    expect(res.status).toBe(200);
+    expect(mockCreate.mock.calls[0][0].output_config).toEqual({ effort });
+  });
+
+  it("rejects an unknown effort without calling Claude", async () => {
+    const res = await makeRequest({ description: "test topic", count: 10, effort: "max" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/effort/);
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("returns the text block when the response starts with a thinking block", async () => {

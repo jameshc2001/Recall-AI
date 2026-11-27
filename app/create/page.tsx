@@ -7,10 +7,17 @@ import { Deck } from "@/lib/types";
 import { parseDeckFromMessage } from "@/lib/deckParser";
 import { saveDeck } from "@/lib/clientStorage";
 import DeckGeneratingLoader from "@/components/DeckGeneratingLoader";
+import { DEFAULT_EFFORT, EFFORT_LEVELS, Effort } from "@/lib/claude";
 
 type Step = "form" | "count" | "generating" | "ready";
 
 const BASE_COUNT_OPTIONS = [5, 10, 15, 20, 30, 50];
+
+const EFFORT_LABELS: Record<Effort, { label: string; hint: string }> = {
+  low: { label: "Low", hint: "Fastest — good for simple topics" },
+  medium: { label: "Medium", hint: "Balanced speed and quality" },
+  high: { label: "High", hint: "Slowest — more careful, for tricky or technical topics" },
+};
 
 export default function CreatePage() {
   const router = useRouter();
@@ -20,6 +27,7 @@ export default function CreatePage() {
   const [recommendedCount, setRecommendedCount] = useState<number | null>(null);
   const [reasoning, setReasoning] = useState("");
   const [selectedCount, setSelectedCount] = useState<number | null>(null);
+  const [effort, setEffort] = useState<Effort>(DEFAULT_EFFORT);
   const [readyDeck, setReadyDeck] = useState<Deck | null>(null);
   const [error, setError] = useState("");
 
@@ -64,7 +72,7 @@ export default function CreatePage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: description.trim(), count: selectedCount }),
+        body: JSON.stringify({ description: description.trim(), count: selectedCount, effort }),
       });
       const data: { role: "assistant"; content: string } = await res.json();
       const deck = parseDeckFromMessage(data.content);
@@ -171,6 +179,35 @@ export default function CreatePage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div>
+            <p
+              id="effort-label"
+              className="text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-3"
+            >
+              Effort
+            </p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="effort-label">
+              {EFFORT_LEVELS.map((level) => (
+                <button
+                  key={level}
+                  role="radio"
+                  aria-checked={effort === level}
+                  onClick={() => setEffort(level)}
+                  className={`px-5 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                    effort === level
+                      ? "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100"
+                      : "bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-500"
+                  }`}
+                >
+                  {EFFORT_LABELS[level].label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+              {EFFORT_LABELS[effort].hint}
+            </p>
           </div>
 
           {error && <p className="text-sm text-red-500">{error}</p>}

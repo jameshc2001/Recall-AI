@@ -23,7 +23,7 @@ A clean, minimal web app that uses the Claude API to generate flashcard decks on
 - **Diagrams:** `mermaid` for ```` ```mermaid ```` fenced blocks in card notes (lazy-loaded)
 
 ## Core Features
-1. **Deck Creation** — Form-based flow: user describes the deck → Claude recommends a count → user picks count → deck is generated
+1. **Deck Creation** — Form-based flow: user describes the deck → Claude recommends a count → user picks count and an effort level (Low/Medium/High) → deck is generated
 2. **Card Format** — Simple question / answer pairs (no multiple choice)
 3. **Practice Mode** — Click card to reveal answer (click again to flip back to the question), user marks themselves right or wrong; after revealing, user can add/edit a per-card markdown note
 4. **AI Note Generation** — In note edit mode, "Ask AI to fill this note" opens an inline prompt input; the user describes what they want (e.g. "explain with examples", "add a mnemonic"); Claude writes a rich markdown note via `POST /api/note`. If the draft already has content, the button reads "Ask AI to edit this note" and the draft is sent as `currentNote` so Claude revises it rather than starting over
@@ -314,7 +314,8 @@ All four routes are non-streaming and inject their system prompts server-side (n
 **Shared Claude config (`lib/claude.ts`):**
 - `CLAUDE_MODEL` is the only place the model ID lives — change it there, not in the routes.
 - Sonnet 5.5 thinks by default, so a response can **start with a `thinking` block**. Never read `response.content[0]`; use `getResponseText(response)`, which finds the text block by type and maps `stop_reason: "refusal"` to a 422.
-- Every route spreads `LOW_EFFORT` (`output_config: { effort: "low" }`) so simple requests mostly skip thinking. Thinking tokens count toward `max_tokens`, which is why `/api/recommend` uses 1024 rather than a tight 256.
+- Every route except `/api/chat` spreads `LOW_EFFORT` (`output_config: { effort: "low" }`) so simple requests mostly skip thinking. `/api/chat` uses the user-chosen effort via `effortConfig(effort)`.
+- `EFFORT_LEVELS` (`low`/`medium`/`high`) and `DEFAULT_EFFORT` (`low`) live in `lib/claude.ts` and are imported by the create page too (the file only has a type import of the SDK, so it is safe client-side). `xhigh`/`max` are deliberately not offered: their thinking eats into the 16K `max_tokens` and would truncate big decks, and the 0.39 SDK refuses non-streaming calls with `max_tokens` above ~21K. Offering them needs streaming first. Thinking tokens count toward `max_tokens`, which is why `/api/recommend` uses 1024 rather than a tight 256.
 - `@anthropic-ai/sdk` is pinned at `^0.39.0`, which predates `output_config` and the `"refusal"` stop reason in its typings — `lib/claude.ts` uses casts for both. Remove them when the SDK is upgraded.
 - Server-side refusal fallbacks (`fallbacks: "default"`) are not enabled: they need the beta messages endpoint and a newer SDK.
 
@@ -324,7 +325,7 @@ All four routes are non-streaming and inject their system prompts server-side (n
 - Claude reads the description and returns a recommended card count with a one-sentence explanation.
 
 **`POST /api/chat`**
-- **Request body:** `{ description: string, count: number }`
+- **Request body:** `{ description: string, count: number, effort?: "low" | "medium" | "high" }` (effort defaults to `low`; any other value → 400)
 - **Response body:** `{ role: "assistant", content: string }`
 - Claude generates exactly `count` cards based on `description` and returns a fenced ` ```json ` block. `lib/deckParser.ts` extracts and validates this block.
 

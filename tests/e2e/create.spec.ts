@@ -67,6 +67,32 @@ test.describe("Create page", () => {
     await expect(page.getByText(/cards ready/i)).toBeVisible();
   });
 
+  test("effort defaults to Low and is sent with the generate request", async ({ page }) => {
+    await stubRecommend(page, 10);
+    let body: Record<string, unknown> | null = null;
+    await page.route("/api/chat", async (route) => {
+      body = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ role: "assistant", content: STUB_DECK_RESPONSE_CONTENT }),
+      });
+    });
+    await page.goto("/create");
+    await page.getByRole("textbox").fill("JavaScript basics");
+    await page.getByRole("button", { name: /continue/i }).click();
+
+    const effort = page.getByRole("radiogroup", { name: "Effort" });
+    await expect(effort.getByRole("radio", { name: "Low" })).toHaveAttribute("aria-checked", "true");
+    await effort.getByRole("radio", { name: "High" }).click();
+    await expect(effort.getByRole("radio", { name: "High" })).toHaveAttribute("aria-checked", "true");
+    await expect(effort.getByRole("radio", { name: "Low" })).toHaveAttribute("aria-checked", "false");
+
+    await page.getByRole("button", { name: /generate deck/i }).click();
+    await expect(page.getByText(/cards ready/i)).toBeVisible();
+    expect(body).toMatchObject({ description: "JavaScript basics", count: 10, effort: "high" });
+  });
+
   test("shows deck-ready UI when deck is generated", async ({ page }) => {
     await stubRecommend(page);
     await stubGenerate(page, STUB_DECK_RESPONSE_CONTENT);

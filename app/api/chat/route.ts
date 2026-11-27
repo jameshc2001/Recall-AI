@@ -1,6 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { CLAUDE_MODEL, LOW_EFFORT, getResponseText } from "@/lib/claude";
+import {
+  CLAUDE_MODEL,
+  DEFAULT_EFFORT,
+  EFFORT_LEVELS,
+  Effort,
+  effortConfig,
+  getResponseText,
+  isEffort,
+} from "@/lib/claude";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -32,11 +40,13 @@ Do not include any text after the JSON block.`;
 export async function POST(req: NextRequest) {
   let description: string;
   let count: number;
+  let effort: unknown;
 
   try {
     const body = await req.json();
     description = body.description;
     count = body.count;
+    effort = body.effort;
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -57,11 +67,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "count must be an integer between 1 and 200" }, { status: 400 });
   }
 
+  // effort is optional so older clients keep working; default matches the other routes
+  if (effort !== undefined && !isEffort(effort)) {
+    return NextResponse.json(
+      { error: `effort must be one of: ${EFFORT_LEVELS.join(", ")}` },
+      { status: 400 },
+    );
+  }
+  const chosenEffort: Effort = isEffort(effort) ? effort : DEFAULT_EFFORT;
+
   try {
     const response = await client.messages.create({
       model: CLAUDE_MODEL,
       max_tokens: 16000,
-      ...LOW_EFFORT,
+      ...effortConfig(chosenEffort),
       system: SYSTEM_PROMPT,
       messages: [
         { role: "user", content: `<user_description>${sanitize(description)}</user_description>\n\nGenerate exactly ${count} cards.` },

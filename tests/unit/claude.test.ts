@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
-import { CLAUDE_MODEL, LOW_EFFORT, getResponseText } from "@/lib/claude";
+import {
+  CLAUDE_MODEL,
+  DEFAULT_EFFORT,
+  EFFORT_LEVELS,
+  LOW_EFFORT,
+  effortConfig,
+  getResponseText,
+  isEffort,
+} from "@/lib/claude";
 
 function message(partial: { content: unknown[]; stop_reason?: string }): Anthropic.Message {
   return { stop_reason: "end_turn", ...partial } as unknown as Anthropic.Message;
@@ -13,6 +21,20 @@ describe("lib/claude", () => {
 
   it("requests low effort via output_config", () => {
     expect(LOW_EFFORT).toEqual({ output_config: { effort: "low" } });
+  });
+
+  it("offers low, medium and high effort, defaulting to low", () => {
+    expect(EFFORT_LEVELS).toEqual(["low", "medium", "high"]);
+    expect(DEFAULT_EFFORT).toBe("low");
+  });
+
+  it("builds output_config for a given effort", () => {
+    expect(effortConfig("high")).toEqual({ output_config: { effort: "high" } });
+  });
+
+  it("isEffort accepts only the offered levels", () => {
+    for (const level of EFFORT_LEVELS) expect(isEffort(level)).toBe(true);
+    for (const bad of ["max", "xhigh", "LOW", "", 1, null, undefined]) expect(isEffort(bad)).toBe(false);
   });
 
   it("returns the text of a plain text response", () => {
