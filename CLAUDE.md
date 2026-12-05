@@ -59,6 +59,7 @@ A clean, minimal web app that uses the Claude API to generate flashcard decks on
 - Unit tests can't render real Mermaid (jsdom has no SVG layout) — `CardNote.test.tsx` mocks `mermaid` with `vi.hoisted` + `vi.mock`. Real rendering is covered by E2E tests in `practice.spec.ts`.
 - The `/api/note` prompt offers Mermaid but tells Claude to use it only when a diagram genuinely beats prose/list/table, keep it small, quote labels containing punctuation, and not put LaTeX inside Mermaid.
 - Card questions/answers on `FlashCard` are plain text, not Markdown — math and diagrams there are not rendered. Newlines (`\n`) in either side *are* honoured via `whitespace-pre-line` (also in the `ExpandDeckModal` preview); test ids `flashcard-question` / `flashcard-answer`.
+- **Rendering newlines isn't enough on its own: the prompts must ask for them.** `CARD_TEXT_FORMATTING` in `lib/claude.ts` is added to both the `/api/chat` and `/api/expand` system prompts. It says line breaks render (written as `\n` in the JSON), Markdown/LaTeX don't, and that lists, steps, multi-part answers and code should go on separate lines. Before this, Claude put everything on one line. The expand prompt also says to follow these rules even when the existing cards are all on one line, because otherwise "match the style of existing cards" won out. Decks generated before this change keep their single-line text.
 - The Edit button on a saved note uses `opacity-0 group-hover:opacity-100` — always in the DOM but only visible on hover.
 
 ## Project Structure

@@ -83,6 +83,15 @@ describe("POST /api/chat — Claude request and response", () => {
     expect(callArgs.output_config).toEqual({ effort: "low" });
   });
 
+  it("tells Claude that line breaks render on cards and when to use them", async () => {
+    mockCreate.mockResolvedValue({ content: [{ type: "text", text: "deck" }] });
+    await makeRequest({ description: "test topic", count: 10 });
+    const system: string = mockCreate.mock.calls[0][0].system;
+    expect(system).toContain("Line breaks ARE rendered");
+    expect(system).toContain("\\n inside the JSON strings");
+    expect(system).toContain("Markdown, LaTeX and HTML are NOT rendered");
+  });
+
   it.each(["low", "medium", "high", "xhigh", "max"])("passes effort %s through to Claude", async (effort) => {
     mockCreate.mockResolvedValue({ content: [{ type: "text", text: "deck" }] });
     const res = await makeRequest({ description: "test topic", count: 10, effort });

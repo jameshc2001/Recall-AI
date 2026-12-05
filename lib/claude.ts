@@ -30,6 +30,18 @@ export function effortConfig(effort: Effort): Record<string, unknown> {
  */
 export const LOW_EFFORT = effortConfig("low");
 
+/**
+ * Formatting rules for card question/answer text, shared by the deck-generation
+ * and expand-deck prompts. FlashCard renders plain text with `whitespace-pre-line`,
+ * so newlines show but Markdown/LaTeX don't. Without this, Claude crams lists and
+ * steps onto one line because nothing tells it line breaks render.
+ */
+export const CARD_TEXT_FORMATTING = `Card text formatting:
+- Questions and answers are shown as plain text. Markdown, LaTeX and HTML are NOT rendered, so don't use them (no **bold**, no backticks, no $...$).
+- Line breaks ARE rendered. Write them as \\n inside the JSON strings.
+- Use line breaks whenever the content has structure: lists of items, ordered steps, multi-part answers, short definitions with an example, or code (one statement per line). For lists, put each item on its own line, starting with "- " or "1. ".
+- Keep a simple one-fact answer on a single line. Don't add line breaks just for the sake of it.`;
+
 export type ClaudeTextResult =
   | { ok: true; text: string }
   | { ok: false; status: number; error: string };
