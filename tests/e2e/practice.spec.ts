@@ -624,35 +624,76 @@ test.describe("Practice layout — mobile", () => {
     await seedSession(page, LONG_ANSWER_DECK.id, ["long1"]);
   });
 
-  test("long answer stays inside the card and scrolls", async ({ page }) => {
+  test("card grows to fit a long answer and keeps its size when flipped", async ({ page }) => {
     await page.goto(`/practice/${LONG_ANSWER_DECK.id}`);
     const card = page.getByTestId("flashcard");
+    await expect(card).toBeVisible();
+    const frontBox = (await card.boundingBox())!;
+    // Mobile padding is tight: card spans nearly the full 375px viewport
+    expect(frontBox.width).toBeGreaterThanOrEqual(340);
+    // The long answer makes the card taller than the 280px minimum, even on the question side
+    expect(frontBox.height).toBeGreaterThan(280);
+
     await card.click();
     await expect(card).toHaveAttribute("data-flipped", "true");
+    await page.waitForTimeout(400); // let the flip animation finish
+    const backBox = (await card.boundingBox())!;
+    expect(Math.round(backBox.height)).toBe(Math.round(frontBox.height));
+    expect(Math.round(backBox.width)).toBe(Math.round(frontBox.width));
 
-    const cardBox = (await card.boundingBox())!;
-    // Mobile padding is tight: card spans nearly the full 375px viewport
-    expect(cardBox.width).toBeGreaterThanOrEqual(340);
-
-    // Text never overflows horizontally
-    const scroll = page.getByTestId("flashcard-answer-scroll");
-    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = await scroll.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
+    // The whole answer is inside the card: no clipping, no horizontal overflow
+    const back = page.getByTestId("flashcard-back");
+    const overflow = await back.evaluate((el) => ({
+      x: el.scrollWidth - el.clientWidth,
+      y: el.scrollHeight - el.clientHeight,
     }));
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    expect(overflow.x).toBeLessThanOrEqual(0);
+    expect(overflow.y).toBeLessThanOrEqual(0);
+    const answerBox = (await page.getByTestId("flashcard-answer").boundingBox())!;
+    expect(answerBox.y).toBeGreaterThanOrEqual(backBox.y);
+    expect(answerBox.y + answerBox.height).toBeLessThanOrEqual(backBox.y + backBox.height);
+  });
+});
 
-    // Vertical overflow is contained in a scrollable area, starting at the top
-    expect(scrollHeight).toBeGreaterThan(clientHeight);
-    const answerTop = await page.getByTestId("flashcard-answer").evaluate((el) => el.getBoundingClientRect().top);
-    expect(answerTop).toBeGreaterThanOrEqual(cardBox.y);
-    const reachedBottom = await scroll.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1;
-    });
-    expect(reachedBottom).toBe(true);
+const LONG_QUESTION_DECK: Deck = {
+  id: "long-question-deck",
+  title: "Long questions",
+  topic: "Layout",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  cards: [
+    {
+      id: "lq1",
+      question: "This question is deliberately long so that it needs more room than the default card height. ".repeat(8),
+      answer: "Short.",
+    },
+  ],
+};
+
+test.describe("Practice layout — desktop long question", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test.beforeEach(async ({ page }) => {
+    await seedDecks(page, [LONG_QUESTION_DECK]);
+    await seedSession(page, LONG_QUESTION_DECK.id, ["lq1"]);
+  });
+
+  test("card grows to fit a long question and keeps its size on the short answer side", async ({ page }) => {
+    await page.goto(`/practice/${LONG_QUESTION_DECK.id}`);
+    const card = page.getByTestId("flashcard");
+    await expect(card).toBeVisible();
+    const frontBox = (await card.boundingBox())!;
+    expect(frontBox.width).toBe(512);
+    expect(frontBox.height).toBeGreaterThan(260);
+
+    const question = (await page.getByTestId("flashcard-question").boundingBox())!;
+    expect(question.y).toBeGreaterThanOrEqual(frontBox.y);
+    expect(question.y + question.height).toBeLessThanOrEqual(frontBox.y + frontBox.height);
+
+    await card.click();
+    await expect(card).toHaveAttribute("data-flipped", "true");
+    await page.waitForTimeout(400);
+    const backBox = (await card.boundingBox())!;
+    expect(Math.round(backBox.height)).toBe(Math.round(frontBox.height));
   });
 });
 
